@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>体操バンザイ直立ゲーム</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #e0f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: sans-serif;
+        }
+        canvas {
+            background: #ffffff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        #ui {
+            position: absolute;
+            top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #00695c;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="ui">スペース: 真上ジャンプ / ← : 左斜め / → : 右斜め</div>
+<canvas id="gameCanvas" width="800" height="400"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // プレイヤー（体操選手）の設定
+    const player = {
+        x: 400,          
+        y: 300,
+        width: 40,
+        height: 60,
+        vx: 0,           
+        vy: 0,           
+        gravity: 0.5,
+        jumpPowerY: -12, 
+        jumpPowerX: 4,   
+        isJumping: false,
+        angle: 0,        
+        rotationSpeed: 0 
+    };
+
+    // 地面
+    const groundY = 300;
+
+    // ゲームループ
+    function update() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 地面を描画
+        ctx.fillStyle = '#00695c';
+        ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+        // 物理演算：ジャンプ中
+        if (player.isJumping) {
+            player.vy += player.gravity;
+            player.y += player.vy;
+            player.x += player.vx; 
+            player.angle += player.rotationSpeed;
+
+            // 画面外のループ処理
+            if (player.x < 0) player.x = canvas.width;
+            if (player.x > canvas.width) player.x = 0;
+
+            // 着地判定
+            if (player.y + player.height / 2 >= groundY) {
+                player.y = groundY - player.height / 2;
+                player.isJumping = false;
+                player.vy = 0;
+                player.vx = 0; 
+                player.angle = 0; // 回転を正面（バンザイ直立）に戻す
+            }
+        }
+
+        // プレイヤーを描画
+        drawPlayer();
+
+        requestAnimationFrame(update);
+    }
+
+    // プレイヤーの描画（常に基本ポーズがバンザイ）
+    function drawPlayer() {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+
+        // 体（胴体）
+        ctx.fillStyle = '#00796b';
+        ctx.fillRect(-10, -20, 20, 40);
+
+        // 顔
+        ctx.beginPath();
+        ctx.arc(0, -30, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#004d40';
+        ctx.fill();
+
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#00796b';
+        ctx.lineCap = 'round';
+
+        // 状態に応じた腕と足の角度
+        let armAngle, legAngle;
+
+        if (player.isJumping) {
+            // ジャンプ（宙返り中）はコンパクトに体を丸める
+            armAngle = Math.PI / 4;  // 斜め下
+            legAngle = Math.PI / 6;  // 少し曲げる
+        } else {
+            // 地面にいる時（待機・着地）は完璧なバンザイ直立
+            armAngle = -Math.PI / 2; // 真上（バンザイ）
+            legAngle = 0;            // まっすぐ直立
+        }
+
+        // 左腕
+        ctx.beginPath();
+        ctx.moveTo(-10, -10);
+        ctx.lineTo(-10 + Math.cos(armAngle) * 25, -10 + Math.sin(armAngle) * 25);
+        ctx.stroke();
+
+        // 右腕
+        ctx.beginPath();
+        ctx.moveTo(10, -10);
+        ctx.lineTo(10 + Math.cos(-armAngle) * 25, -10 + Math.sin(-armAngle) * 25);
+        ctx.stroke();
+
+        // 左足
+        ctx.beginPath();
+        ctx.moveTo(-5, 20);
+        ctx.lineTo(-5 + Math.cos(Math.PI/2 - legAngle) * 25, 20 + Math.sin(Math.PI/2 - legAngle) * 25);
+        ctx.stroke();
+
+        // 右足
+        ctx.beginPath();
+        ctx.moveTo(5, 20);
+        ctx.lineTo(5 + Math.cos(Math.PI/2 + legAngle) * 25, 20 + Math.sin(Math.PI/2 + legAngle) * 25);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    // キーボード操作
+    window.addEventListener('keydown', (e) => {
+        if (!player.isJumping) {
+            if (e.code === 'Space') {
+                player.isJumping = true;
+                player.vy = player.jumpPowerY;
+                player.vx = 0;
+                player.rotationSpeed = 0.15; 
+            } else if (e.code === 'ArrowLeft') {
+                player.isJumping = true;
+                player.vy = player.jumpPowerY;
+                player.vx = -player.jumpPowerX;
+                player.rotationSpeed = -0.15; 
+            } else if (e.code === 'ArrowRight') {
+                player.isJumping = true;
+                player.vy = player.jumpPowerY;
+                player.vx = player.jumpPowerX;
+                player.rotationSpeed = 0.15; 
+            }
+        }
+    });
+
+    update();
+</script>
+
+</body>
+</html>
